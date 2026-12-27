@@ -107,7 +107,7 @@ func TestTransferTxDeadlock(t *testing.T) {
 	errs := make(chan error, 10)
 
 	for i := range n {
-		go func() {  
+		go func() {
 			fromID := account1.ID
 			toID := account2.ID
 			if i%2 == 0 {
@@ -138,5 +138,5 @@ func TestTransferTxDeadlock(t *testing.T) {
 
 	require.Equal(t, account1.Balance, updatedAccount1.Balance)
 	require.Equal(t, account2.Balance, updatedAccount2.Balance)
-
 }
+ 

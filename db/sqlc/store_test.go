@@ -94,3 +94,49 @@ func TestTransferTx(t *testing.T) {
 	require.Equal(t, account2.Balance+int64(n)*amount, updatedAccount2.Balance)
 
 }
+
+func TestTransferTxDeadlock(t *testing.T) {
+	store := NewStore(connPool)
+	account1 := createRandomAccount(t)
+	account2 := createRandomAccount(t)
+
+	//run n concurrent transfer transactions
+	n := 10
+	amount := int64(10)
+
+	errs := make(chan error, 10)
+
+	for i := range n {
+		go func() {  
+			fromID := account1.ID
+			toID := account2.ID
+			if i%2 == 0 {
+				fromID = account2.ID
+				toID = account1.ID
+			}
+			_, err := store.TransferTx(context.Background(), TransferTxParams{
+				FromAccountID: fromID,
+				ToAccountID:   toID,
+				Amount:        amount,
+			})
+			errs <- err
+
+		}()
+	}
+	for range n {
+		err := <-errs
+		require.NoError(t, err)
+	}
+
+	updatedAccount1, err := store.GetAccount(context.Background(), account1.ID)
+	require.NoError(t, err)
+	require.NotEmpty(t, updatedAccount1)
+
+	updatedAccount2, err := store.GetAccount(context.Background(), account2.ID)
+	require.NoError(t, err)
+	require.NotEmpty(t, updatedAccount2)
+
+	require.Equal(t, account1.Balance, updatedAccount1.Balance)
+	require.Equal(t, account2.Balance, updatedAccount2.Balance)
+
+}
